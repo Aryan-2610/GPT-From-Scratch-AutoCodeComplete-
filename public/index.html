@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local GPT C++ Autocomplete Sandbox</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Top Menu Control Layer */
+        header {
+            background-color: #2d2d2d;
+            padding: 12px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #3c3c3c;
+        }
+
+        header h1 {
+            font-size: 15px;
+            font-weight: 500;
+            color: #e1e1e1;
+            letter-spacing: 0.5px;
+        }
+
+        .status-badge {
+            background-color: #28a745;
+            color: white;
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        /* Editor Wrapper & Layout Container */
+        .editor-container {
+            flex: 1;
+            position: relative;
+            width: 100%;
+            height: calc(100vh - 50px);
+            background-color: #1e1e1e;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        /* The Core Overlay Mechanic: Layering textarea perfectly over a pre/code display block */
+        .editor-stack {
+            position: relative;
+            width: 100%;
+            min-height: 100%;
+        }
+
+        textarea, pre {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 10px;
+            border: none;
+            resize: none;
+            outline: none;
+            background: transparent;
+            font-family: 'Consolas', 'Courier New', Courier, monospace;
+            font-size: 15px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        /* The transparent input capture area layer */
+        textarea {
+            color: #9cdcfe; /* Light blue color style for typed variables */
+            caret-color: #ffffff; /* Explicit white cursor block visualization */
+            z-index: 2;
+        }
+
+        /* The underlay visualization block rendering ghost predictions */
+        pre {
+            color: transparent; /* Hide normal text mirrors underneath */
+            z-index: 1;
+            pointer-events: none; /* Let clicks pass directly through to the textarea */
+        }
+
+        /* Target highlighted style for the active AI Ghost Text prediction window */
+        .ghost-prediction {
+            color: #6a9955; /* Classic IDE deep green/grey color style for suggestions */
+            font-style: italic;
+        }
+
+        .footer-note {
+            background-color: #252526;
+            color: #858585;
+            padding: 5px 25px;
+            font-size: 11px;
+            border-top: 1px solid #3c3c3c;
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Custom GPT C++ Code Autocomplete Engine Sandbox</h1>
+        <span class="status-badge">Connected to API Port 8080</span>
+    </header>
+
+    <div class="editor-container">
+        <div class="editor-stack">
+            <pre id="ghostTarget" aria-hidden="true"><code></code></pre>
+            
+            <textarea id="mainEditor" spellcheck="false" placeholder="// Start typing C++ code here... (Press Tab to accept AI completion suggestions)"></textarea>
+        </div>
+    </div>
+
+    <div class="footer-note">
+        <span>💡 Keyboard Shortcuts: [TAB] -> Accept Suggestion | [Escape] -> Dismiss Prediction</span>
+        <span>Local Architecture Framework: 10.7M Transformer</span>
+    </div>
+
+    <script>
+        const editor = document.getElementById('mainEditor');
+        const ghostTarget = document.getElementById('ghostTarget');
+        
+        let activeSuggestion = ""; // Store current prediction state globally
+
+        // =====================================================================
+        // 1. INFERENCE API ROUTER FUNCTION
+        // =====================================================================
+        async function fetchAICompletion(currentPromptText) {
+            try {
+                const response = await fetch('http://127.0.0.1:8080/v1/autocomplete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: currentPromptText })
+                });
+                
+                if (!response.ok) return "";
+                const data = await response.json();
+                return data.completion || "";
+            } catch (err) {
+                console.error("Local Server API endpoint is currently unreachable. Run server.py!", err);
+                return "";
+            }
+        }
+
+        // =====================================================================
+        // 2. INPUT DEBOUNCE TRACKING & INTERACTIVE UPDATE ENGINE
+        // =====================================================================
+        let inputDebounceTimer;
+        
+        editor.addEventListener('input', () => {
+            clearTimeout(inputDebounceTimer);
+            
+            // Clear out old visualizations instantly upon typing adjustments
+            ghostTarget.innerHTML = "";
+            activeSuggestion = "";
+
+            const textValue = editor.value;
+            if (!textValue.trim()) return;
+
+            // Wait 600ms after the user pauses typing to send an API query
+            inputDebounceTimer = setTimeout(async () => {
+                const cursorPosition = editor.selectionStart;
+                
+                // Extract only the code text context preceding the current active cursor split path
+                const textContextBeforeCursor = textValue.substring(0, cursorPosition);
+                
+                if (!textContextBeforeCursor.trim()) return;
+
+                // Request prediction sequence from your local Python server execution pipeline
+                const prediction = await fetchAICompletion(textContextBeforeCursor);
+                
+                if (prediction) {
+                    activeSuggestion = prediction;
+                    
+                    // Render the original text safely wrapped alongside the new trailing ghost styling snippet
+                    // Using textContent escapes raw HTML characters like < and > cleanly
+                    ghostTarget.textContent = textContextBeforeCursor;
+                    
+                    const ghostSpan = document.createElement('span');
+                    ghostSpan.className = 'ghost-prediction';
+                    ghostSpan.textContent = prediction;
+                    ghostTarget.appendChild(ghostSpan);
+                }
+            }, 600);
+        });
+
+        // =====================================================================
+        // 3. KEYBOARD EVENT INTERCEPTORS (TAB & ESCAPE HOOK SIGNATURES)
+        // =====================================================================
+        editor.addEventListener('keydown', function(e) {
+            // A. Handle Tab Key triggers to capture and lock in the ghost completion sequence
+            if (e.key === 'Tab') {
+                if (activeSuggestion) {
+                    e.preventDefault(); // Stop focus jumping to another element
+                    
+                    const startPos = this.selectionStart;
+                    const endPos = this.selectionEnd;
+                    const originalText = this.value;
+
+                    // Inject the current prediction text at the exact position of the selection cursor marker
+                    this.value = originalText.substring(0, startPos) + activeSuggestion + originalText.substring(endPos);
+                    
+                    // Adjust cursor mapping parameters downstream
+                    this.selectionStart = this.selectionEnd = startPos + activeSuggestion.length;
+                    
+                    // Flush visualizers clear
+                    ghostTarget.innerHTML = "";
+                    activeSuggestion = "";
+                } else {
+                    // Fallback configuration default: Inject standard double-space tab indentation width
+                    e.preventDefault();
+                    const startPos = this.selectionStart;
+                    const endPos = this.selectionEnd;
+                    this.value = this.value.substring(0, startPos) + "  " + this.value.substring(endPos);
+                    this.selectionStart = this.selectionEnd = startPos + 2;
+                }
+            }
+
+            // B. Dismiss active suggestions instantly when pressing Escape
+            if (e.key === 'Escape') {
+                ghostTarget.innerHTML = "";
+                activeSuggestion = "";
+            }
+        });
+
+        // Keep scrolling containers synchronized between elements perfectly
+        editor.addEventListener('scroll', () => {
+            ghostTarget.scrollTop = editor.scrollTop;
+            ghostTarget.scrollLeft = editor.scrollLeft;
+        });
+    </script>
+</body>
+</html>
