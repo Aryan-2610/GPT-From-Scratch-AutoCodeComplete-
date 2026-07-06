@@ -1,10 +1,11 @@
 #include<iostream>
 using namespace std;
 
-int djs(){
+class Twitter{
+    public:
 
-}
-int main(){
+    void postTweet(){
+        
+    }
 
-    return 0;
-}
+};

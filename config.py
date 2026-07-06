@@ -1,23 +1,81 @@
 # config.py
-import torch  
-# 1. Keep your core structural hyper-parameters intact
-BLOCK_SIZE = 256
-N_EMBD = 384
-N_HEAD = 6
-N_LAYER = 6
+import os
+import io
+import zipfile
+import torch
+
+# =====================================================================
+# 1. HYPERPARAMETERS & CONFIGURATION HUB
+# =====================================================================
+BATCH_SIZE = 32
+BLOCK_SIZE = 512
+MAX_ITERS = 5000
+EVAL_INTERVAL = 500
+LEARNING_RATE = 3e-4
+N_EMBD = 512
+N_HEAD = 8
+N_LAYER = 8
 DROPOUT = 0.2
+MAX_SEMICOLONS = 5
 
-MAX_NEW_TOKENS = 150     
-MAX_SEMICOLONS = 8     
-DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
-
-# 🚨 2. OVERWRITE THIS WITH YOUR TRUE UNALIGNED VOCABULARY ARRAY:
-CHARS=['\t', '\n', ' ', '!', '"', '#', '$', '%', '&', "'", '(', ')', '*', '+', ',', '-', '.', '/', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ':', ';', '<', '=', '>', '?', '@', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', '[', '\\', ']', '^', '_', '`', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z', '{', '|', '}', '~', '\xa0', '°', '²', '×', 'è', 'é', 'ū', 'ů', 'ɒ', 'ə', 'ʊ', 'ˈ', 'ː', 'π', 'ϕ', '–', '—', '‘', '’', '“', '”', '…', 'Ω', '→', '∑', '−', '∗', '√', '≡', '≤', '⌈', '⌉', '⨯', '。', '一', '上', '下', '不', '且', '两', '个', '中', '主', '举', '了', '二', '于', '从', '以', '传', '但', '位', '体', '作', '依', '保', '候', '值', '入', '内', '再', '冰', '分', '则', '删', '到', '刻', '前', '加', '动', '化', '匙', '历', '反', '受', '口', '只', '可', '右', '号', '后', '向', '和', '响', '四', '回', '围', '在', '垂', '基', '墙', '处', '复', '大', '如', '始', '子', '字', '实', '容', '对', '小', '尝', '层', '峰', '左', '平', '并', '序', '应', '开', '强', '当', '影', '往', '循', '忘', '态', '或', '所', '才', '找', '择', '持', '接', '搜', '操', '散', '数', '料', '新', '方', '旋', '无', '时', '是', '更', '最', '有', '未', '束', '板', '枚', '果', '查', '标', '树', '格', '模', '次', '此', '步', '水', '没', '法', '淋', '滑', '激', '点', '然', '状', '独', '环', '用', '界', '的', '直', '知', '碍', '离', '种', '移', '空', '窗', '符', '索', '累', '组', '结', '续', '缀', '置', '者', '而', '若', '苹', '范', '要', '解', '访', '证', '识', '试', '询', '该', '调', '谷', '负', '起', '越', '身', '转', '辑', '边', '过', '运', '返', '这', '进', '逆', '选', '递', '通', '逻', '遍', '部', '都', '里', '重', '量', '针', '钥', '锁', '问', '队', '际', '除', '障', '集', '需', '顺', '题', '首', '\ufeff', '（', '）', '，', '：', '；', '🇮', '🇳']
+# =====================================================================
+# 2. VOCABULARY & TOKENIZER MAPPING
+# =====================================================================
+# Exact 154-character vocabulary array compiled from training dataset
+CHARS = [
+    '\t', '\n', ' ', '!', '"', '#', '$', '%', '&', "'", '(', ')', '*', '+', ',', '-', '.', '/',
+    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ':', ';', '<', '=', '>', '?', '@',
+    'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q',
+    'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', '[', '\\', ']', '^', '_', '`',
+    'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q',
+    'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z', '{', '|', '}', '~', '\xa0', '²', '×',
+    'è', 'é', 'ő', 'ū', 'ů', 'ɒ', 'ə', 'ʊ', 'ˈ', 'ː', 'α', 'π', 'ϕ', '–', '—', '‘', '’',
+    '“', '”', '…', 'Ω', '←', '↑', '→', '↓', '∑', '−', '∗', '√', '≡', '≤', '⌈', '⌉',
+    '⌊', '⌋', '─', '│', '┌', '┐', '└', '┘', '┼', '═', '➞', '⨯', '「', '」',
+    '数', '果', '独', '苹', '\ufeff', '🇮', '🇳'
+]
 
 VOCAB_SIZE = len(CHARS)
+STOI = { ch: i for i, ch in enumerate(CHARS) }
+ITOS = { i: ch for i, ch in enumerate(CHARS) }
 
-# 3. Dynamic Tokenizer Dictionary Re-mapping
-STOI = { ch:i for i,ch in enumerate(CHARS) }
-ITOS = { i:ch for i,ch in enumerate(CHARS) }
-ENCODE = lambda s: [STOI[c] for c in s if c in STOI] 
-DECODE = lambda l: ''.join([ITOS[i] for i in l])
+def encode(s):
+    """Converts a string into a list of integer token IDs."""
+    return [STOI[c] for c in s if c in STOI]
+
+def decode(l):
+    """Converts a list of integer token IDs back into a string."""
+    return ''.join([ITOS[i] for i in l])
+
+# =====================================================================
+# 3. ROBUST WEIGHTS LOADER
+# =====================================================================
+def load_model_weights(model, weights_path='cpp_gpt_weights', device='cpu'):
+    """
+    Loads trained model weights into the GPTLanguageModel without modifying
+    any existing files on disk. Handles unzipped PyTorch archive directories
+    cleanly by streaming them into an in-memory ZIP buffer.
+    """
+    if os.path.isdir(weights_path):
+        # Stream unzipped archive directory into an in-memory zip file
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+            for root, _, files in os.walk(weights_path):
+                for f in files:
+                    file_path = os.path.join(root, f)
+                    # PyTorch archives require files to be under a top-level directory
+                    rel_path = os.path.relpath(file_path, weights_path)
+                    arcname = os.path.join('archive', rel_path)
+                    zi = zipfile.ZipInfo.from_file(file_path, arcname, strict_timestamps=False)
+                    with open(file_path, 'rb') as fp:
+                        zf.writestr(zi, fp.read())
+        buf.seek(0)
+        state_dict = torch.load(buf, map_location=device)
+    elif os.path.isfile(weights_path):
+        state_dict = torch.load(weights_path, map_location=device)
+    else:
+        raise FileNotFoundError(f"Could not find model weights at: {weights_path}")
+
+    model.load_state_dict(state_dict)
+    model.eval()
+    return model

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CUSTOM GPT FROM SCRATCH CODE EDITOR | BUILT BY ARYAN GUPTA</title>
+    <!-- Google Fonts: Outfit for sleek modern UI, JetBrains Mono for pristine code rendering -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0b0d13;
+            --bg-secondary: #131620;
+            --bg-tertiary: #1b1f2e;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --accent-cyan: #38bdf8;
+            --accent-emerald: #10b981;
+            --accent-purple: #a855f7;
+            --glow-emerald: rgba(16, 185, 129, 0.2);
+            --glow-cyan: rgba(56, 189, 248, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.06) 0%, transparent 40%),
+                radial-gradient(circle at 85% 90%, rgba(168, 85, 247, 0.06) 0%, transparent 40%);
+        }
+
+        /* Glassmorphic Top Navbar */
+        header {
+            background: rgba(19, 22, 32, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            z-index: 10;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: white;
+            font-size: 16px;
+            box-shadow: 0 0 15px var(--glow-cyan);
+        }
+
+        header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            background: linear-gradient(to right, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .btn-sample {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-family: inherit;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-sample:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--accent-cyan);
+            transform: translateY(-1px);
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: var(--accent-emerald);
+            font-size: 12px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-emerald);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent-emerald);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.2); opacity: 1; box-shadow: 0 0 15px var(--accent-emerald); }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+
+        /* Main Workspace Layout */
+        .workspace {
+            flex: 1;
+            display: flex;
+            padding: 24px;
+            gap: 20px;
+            overflow: hidden;
+        }
+
+        .editor-wrapper {
+            flex: 1;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            position: relative;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .editor-wrapper:focus-within {
+            border-color: rgba(56, 189, 248, 0.4);
+            box-shadow: 0 0 30px rgba(56, 189, 248, 0.1), 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .editor-header {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .file-tab {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-main);
+            font-weight: 500;
+        }
+
+        .file-icon {
+            color: var(--accent-cyan);
+            font-weight: bold;
+        }
+
+        /* The Core Overlay Editor Stack */
+        .editor-stack {
+            flex: 1;
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #11141d;
+        }
+
+        textarea, pre {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 20px;
+            border: none;
+            resize: none;
+            outline: none;
+            background: transparent;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 15px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            tab-size: 4;
+            overflow: auto;
+        }
+
+        /* Textarea input layer */
+        textarea {
+            color: #e2e8f0;
+            caret-color: var(--accent-cyan);
+            z-index: 2;
+        }
+
+        /* Underlay rendering ghost predictions */
+        pre {
+            color: transparent;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* AI Ghost Prediction Styling */
+        .ghost-prediction {
+            color: #34d399;
+            font-style: italic;
+            opacity: 0.85;
+            text-shadow: 0 0 8px rgba(52, 211, 153, 0.25);
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-2px); }
+            to { opacity: 0.85; transform: translateX(0); }
+        }
+
+        /* Footer Bar */
+        footer {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            padding: 10px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .shortcut-pill {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 2px 8px;
+            border-radius: 6px;
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+        }
+
+        .stats-area {
+            display: flex;
+            gap: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">
+            <div class="logo-icon">C++</div>
+            <h1>GPT FROM SCRATCH BY ARYAN GUPTA <span style="font-weight: 400; font-size: 14px; color: var(--text-muted);">| 11 M Custom GPT Sandbox</span></h1>
+        </div>
+        <div class="nav-controls">
+            <button class="btn-sample" onclick="loadSample('boilerplate')">Sample: Main Boilerplate</button>
+            <button class="btn-sample" onclick="loadSample('dijkstra')">Sample: Dijkstra BFS</button>
+            <button class="btn-sample" onclick="clearEditor()">Clear</button>
+            <div class="status-badge" id="statusBadge">
+                <div class="status-dot"></div>
+                <span id="statusText">AI Engine Connected</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <div class="editor-wrapper">
+            <div class="editor-header">
+                <div class="file-tab">
+                    <span class="file-icon">⚡</span> solution.cpp
+                </div>
+                <div id="aiLatency" style="color: var(--accent-cyan); font-family: 'JetBrains Mono', monospace; font-size: 12px;">Ready</div>
+            </div>
+            <div class="editor-stack">
+                <pre id="ghostTarget" aria-hidden="true"><code></code></pre>
+                <textarea id="mainEditor" spellcheck="false" placeholder="// Start typing your C++ code here...
+// The Custom GPT model will analyze your code using a sliding window.
+// When you pause typing, intelligent autocompletions will appear in glowing green!
+// Press [TAB] to accept suggestions. Press [ESC] to dismiss."></textarea>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <span>💡 Shortcuts: <span class="shortcut-pill">TAB</span> Accept Suggestion | <span class="shortcut-pill">ESC</span> Dismiss</span>
+            <span>⚡ Architecture: 8 Layers | 8 Heads | 512 Dim | 154 Vocab</span>
+        </div>
+        <div class="stats-area">
+            <span id="statLines">Lines: 1</span>
+            <span id="statChars">Chars: 0</span>
+        </div>
+    </footer>
+
+    <script>
+        const editor = document.getElementById('mainEditor');
+        const ghostTarget = document.getElementById('ghostTarget');
+        const statusText = document.getElementById('statusText');
+        const aiLatency = document.getElementById('aiLatency');
+        const statLines = document.getElementById('statLines');
+        const statChars = document.getElementById('statChars');
+        
+        let activeSuggestion = "";
+        let inputDebounceTimer;
+
+        // Sample Code Templates
+        const samples = {
+            boilerplate: `#include <iostream>
+using namespace std;
+
+int main() {
+    int t;
+    cin >> t;
+    while (t--) {
+        `,
+            dijkstra: `#include <iostream>
+#include <vector>
+#include <queue>
+using namespace std;
+
+void dijkstra(int source, int n, vector<vector<pair<int, int>>>& adj) {
+    vector<int> dist(n, 1e9);
+    dist[source] = 0;
+    priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> pq;
+    pq.push({0, source});
+
+    while (!pq.empty()) {
+        `
+        };
+
+        function loadSample(key) {
+            editor.value = samples[key];
+            updateStats();
+            triggerAutocomplete();
+        }
+
+        function clearEditor() {
+            editor.value = "";
+            ghostTarget.innerHTML = "";
+            activeSuggestion = "";
+            updateStats();
+        }
+
+        function updateStats() {
+            const text = editor.value;
+            statChars.textContent = `Chars: ${text.length}`;
+            statLines.textContent = `Lines: ${text.split('\n').length}`;
+        }
+
+        // 1. INFERENCE API ROUTER FUNCTION (Sliding Window Endpoint)
+        async function fetchAICompletion(currentPromptText) {
+            const startTime = performance.now();
+            aiLatency.textContent = "AI Thinking...";
+            try {
+                const response = await fetch('http://127.0.0.1:8080/v1/autocomplete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: currentPromptText })
+                });
+                
+                if (!response.ok) throw new Error("Network response was not ok");
+                const data = await response.json();
+                
+                const elapsed = Math.round(performance.now() - startTime);
+                aiLatency.textContent = `Completed in ${elapsed}ms`;
+                statusText.textContent = "AI Engine Connected";
+                return data.completion || "";
+            } catch (err) {
+                console.error("Inference server error:", err);
+                aiLatency.textContent = "Offline";
+                statusText.textContent = "Server Disconnected (Run server.py!)";
+                return "";
+            }
+        }
+
+        // =====================================================================
+        // 2. DEBOUNCED AUTOCOMPLETE TRIGGER
+        // =====================================================================
+        function triggerAutocomplete() {
+            clearTimeout(inputDebounceTimer);
+            ghostTarget.innerHTML = "";
+            activeSuggestion = "";
+            updateStats();
+
+            const textValue = editor.value;
+            if (!textValue.trim()) return;
+
+            // Debounce 500ms after user pauses typing
+            inputDebounceTimer = setTimeout(async () => {
+                const cursorPosition = editor.selectionStart;
+                const textContextBeforeCursor = textValue.substring(0, cursorPosition);
+                
+                if (!textContextBeforeCursor.trim()) return;
+
+                const prediction = await fetchAICompletion(textContextBeforeCursor);
+                
+                if (prediction) {
+                    activeSuggestion = prediction;
+                    ghostTarget.textContent = textContextBeforeCursor;
+                    
+                    const ghostSpan = document.createElement('span');
+                    ghostSpan.className = 'ghost-prediction';
+                    ghostSpan.textContent = prediction;
+                    ghostTarget.appendChild(ghostSpan);
+                }
+            }, 500);
+        }
+
+        editor.addEventListener('input', triggerAutocomplete);
+
+        // 3. KEYBOARD EVENT HANDLERS (TAB & ESCAPE)
+        editor.addEventListener('keydown', function(e) {
+            // [TAB] Accept AI completion
+            if (e.key === 'Tab') {
+                if (activeSuggestion) {
+                    e.preventDefault();
+                    const startPos = this.selectionStart;
+                    const endPos = this.selectionEnd;
+                    const originalText = this.value;
+
+                    this.value = originalText.substring(0, startPos) + activeSuggestion + originalText.substring(endPos);
+                    this.selectionStart = this.selectionEnd = startPos + activeSuggestion.length;
+                    
+                    ghostTarget.innerHTML = "";
+                    activeSuggestion = "";
+                    updateStats();
+                } else {
+                    // Standard 4-space tab indentation
+                    e.preventDefault();
+                    const startPos = this.selectionStart;
+                    const endPos = this.selectionEnd;
+                    this.value = this.value.substring(0, startPos) + "    " + this.value.substring(endPos);
+                    this.selectionStart = this.selectionEnd = startPos + 4;
+                    updateStats();
+                }
+            }
+
+            // [ESC] Dismiss AI completion
+            if (e.key === 'Escape') {
+                ghostTarget.innerHTML = "";
+                activeSuggestion = "";
+            }
+        });
+
+        // Keep scroll positions perfectly synchronized between textarea and pre
+        editor.addEventListener('scroll', () => {
+            ghostTarget.scrollTop = editor.scrollTop;
+            ghostTarget.scrollLeft = editor.scrollLeft;
+        });
+
+        // Initial check
+        updateStats();
+    </script>
+</body>
+</html>
