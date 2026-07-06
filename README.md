@@ -11,7 +11,7 @@ Instead of wrapping external APIs or relying on pre-built transformer libraries,
 
 ## 🚀 Model Architecture & Training Results
 
-The model follows a custom decoder-only Transformer architecture trained on a curated corpus of competitive programming and algorithm C++ repositories.
+The model follows a custom decoder-only Transformer architecture trained on a curated corpus of `6,444` clean C++ source files (`~7.98 MB`) consolidated from 20 competitive programming and data structures & algorithms repositories (including Striver's A2Z DSA Sheet, LeetCode solutions, and competitive programming archives).
 
 ### Hyperparameters
 ```python
@@ -33,11 +33,12 @@ torch.manual_seed(1337)
 ```
 
 ### Performance & Stats
+* **Training Corpus:** `6,444` clean `.cpp` files (`7.98 MB`) across 20 repositories
 * **Total Parameters:** `10.93M`
-* **Training Loss:** `0.43`
-* **Validation Loss:** `0.51`
-* **Tokenizer:** Character-level (154 unique tokens)
-* **Context Window:** 512 tokens
+* **Training Loss:** `0.3646`
+* **Validation Loss:** `0.6895`
+* **Tokenizer:** Character-level (`127` unique tokens)
+* **Context Window:** `512` tokens
 
 ---
 
@@ -47,7 +48,7 @@ torch.manual_seed(1337)
    * Multi-Head Self-Attention with causal lower-triangular masking
    * Query, Key, and Value projections
    * Feed-Forward Networks, Layer Normalization, and Residual Connections
-2. **Data Pipeline & Vocabulary (`config.py`)**: Character-to-integer mappings and in-memory zip archive streaming to cleanly load model weights without filesystem clutter.
+2. **Data Pipeline & Vocabulary (`config.py`)**: Character-to-integer mappings, strict `.cpp` file filtering with quality guardrails (skipping trivial snippets < 15 chars or massive files > 50,000 chars), explicit structural boundary delimiters (`// START_FILE:` and `// END_FILE`) to teach program boundaries, and in-memory zip archive streaming to cleanly load model weights without filesystem clutter.
 3. **Inference Engine (`server.py`)**: A lightweight, zero-dependency local HTTP server running on port `8080`. Implements a **Sliding Window** approach (`[-512:]`) and early stopping on semicolons to generate clean C++ completions.
 4. **Interactive Web IDE (`ide.html`)**: A responsive dark-mode AI Studio with glassmorphism, syntax coloring, and debounced ghost text predictions. Press `[TAB]` to accept AI suggestions!
 5. **Terminal CLI Tester (`test.py`)**: An interactive command-line interface that autocompletes code prompts with ANSI green highlighting.
